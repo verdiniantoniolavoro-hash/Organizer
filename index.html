@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizer Vocale</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href='https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/5.10.1/main.min.css' rel='stylesheet' />
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/5.10.1/main.min.js'></script>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/5.10.1/locales-all.min.js'></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        /* Correzioni e miglioramenti degli stili FullCalendar */
+        .fc-toolbar-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .fc-button {
+            background-color: #4f46e5 !important;
+            border-color: #4f46e5 !important;
+            color: white !important;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+        }
+        .fc-button:hover {
+            background-color: #4338ca !important;
+        }
+        .list-item {
+            position: relative;
+            padding: 0.75rem 1rem;
+            background-color: #f9fafb;
+            border-radius: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #4f46e5; /* Aggiunge un tocco di colore */
+        }
+        .delete-btn {
+            background-color: transparent;
+            color: #ef4444;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.2rem;
+            line-height: 1;
+            padding: 0;
+            margin-left: 1rem;
+            transition: color 0.2s ease-in-out;
+        }
+        .delete-btn:hover {
+            color: #b91c1c;
+        }
+        /* Stili per la presentazione modale */
+        .presentation-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+            opacity: 0;
+            visibility: hidden;
+        }
+        .presentation-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .presentation-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-width: 400px;
+            text-align: center;
+            position: relative;
+        }
+        .close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center p-4 min-h-screen">
+    <div class="container bg-white rounded-3xl shadow-2xl p-8 lg:p-12 mb-8 w-full">
+        <h1 class="text-4xl lg:text-5xl font-extrabold text-center mb-2 text-indigo-700">Organizer Vocale</h1>
+        <p class="text-center text-lg text-gray-600 mb-8">La tua segretaria virtuale personale.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <div class="flex flex-col space-y-2">
+                <label for="user" class="text-lg font-semibold text-gray-700">Aggiungi Utente</label>
+                <input type="text" id="user" placeholder="Esempio: Mario Rossi" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button onclick="addUser()" class="bg-indigo-600 text-white font-bold py-3 rounded-lg shadow-md hover:bg-indigo-700 transition-all">Aggiungi</button>
+            </div>
+            <div class="flex flex-col space-y-2">
+                <label for="task" class="text-lg font-semibold text-gray-700">Aggiungi Impegno</label>
+                <input type="text" id="task" placeholder="Esempio: Chiamare il medico" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button onclick="addTask()" class="bg-indigo-600 text-white font-bold py-3 rounded-lg shadow-md hover:bg-indigo-700 transition-all">Aggiungi</button>
+            </div>
+            <div class="flex flex-col space-y-2">
+                <label for="appointment" class="text-lg font-semibold text-gray-700">Aggiungi Appuntamento</label>
+                <input type="text" id="appointment" placeholder="Esempio: Pranzo con Luca" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="datetime-local" id="appointmentDate" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button onclick="addAppointment()" class="bg-indigo-600 text-white font-bold py-3 rounded-lg shadow-md hover:bg-indigo-700 transition-all">Aggiungi</button>
+            </div>
+            <div class="flex flex-col space-y-2">
+                <label for="note" class="text-lg font-semibold text-gray-700">Aggiungi Nota</label>
+                <input type="text" id="note" placeholder="Esempio: Idee per il blog" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button onclick="addNote()" class="bg-indigo-600 text-white font-bold py-3 rounded-lg shadow-md hover:bg-indigo-700 transition-all">Aggiungi</button>
+            </div>
+            <div class="flex flex-col space-y-2">
+                <label for="deadline" class="text-lg font-semibold text-gray-700">Aggiungi Scadenza</label>
+                <input type="text" id="deadline" placeholder="Esempio: Progetto A" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="datetime-local" id="deadlineDate" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button onclick="addDeadline()" class="bg-indigo-600 text-white font-bold py-3 rounded-lg shadow-md hover:bg-indigo-700 transition-all">Aggiungi</button>
+            </div>
+             <div class="flex flex-col space-y-2">
+                <label for="shoppingItem" class="text-lg font-semibold text-gray-700">Lista della Spesa</label>
+                <input type="text" id="shoppingItem" placeholder="Esempio: Latte, uova" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button onclick="addShoppingItem()" class="bg-indigo-600 text-white font-bold py-3 rounded-lg shadow-md hover:bg-indigo-700 transition-all">Aggiungi</button>
+            </div>
+        </div>
+        
+        <div class="text-center mb-8">
+            <button id="voiceButton" onclick="toggleListening()" class="bg-green-500 text-white font-bold px-8 py-4 rounded-full shadow-lg hover:bg-green-600 transition-all text-xl">
+                <span id="voiceStatus">Attiva Assistente Vocale</span>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="bg-gray-50 p-6 rounded-2xl shadow-inner">
+                <h2 class="text-2xl font-bold mb-4 text-indigo-600">Le Tue Attività</h2>
+
+                <div class="mb-4">
+                    <h3 class="text-xl font-semibold mb-2 text-gray-700">Utenti</h3>
+                    <ul id="userList" class="space-y-2 text-gray-800"></ul>
+                </div>
+
+                <div class="mb-4">
+                    <h3 class="text-xl font-semibold mb-2 text-gray-700">Impegni</h3>
+                    <ul id="taskList" class="space-y-2 text-gray-800"></ul>
+                </div>
+                
+                <div class="mb-4">
+                    <h3 class="text-xl font-semibold mb-2 text-gray-700">Appuntamenti</h3>
+                    <ul id="appointmentList" class="space-y-2 text-gray-800"></ul>
+                </div>
+
+                <div class="mb-4">
+                    <h3 class="text-xl font-semibold mb-2 text-gray-700">Scadenze</h3>
+                    <ul id="deadlineList" class="space-y-2 text-gray-800"></ul>
+                </div>
+                
+                <div class="mb-4">
+                    <h3 class="text-xl font-semibold mb-2 text-gray-700">Note</h3>
+                    <ul id="noteList" class="space-y-2 text-gray-800"></ul>
+                </div>
+                
+                <div class="mb-4">
+                    <h3 class="text-xl font-semibold mb-2 text-gray-700">Lista della Spesa</h3>
+                    <ul id="shoppingList" class="space-y-2 text-gray-800"></ul>
+                </div>
+            </div>
+            
+            <div class="bg-gray-50 p-6 rounded-2xl shadow-inner">
+                <h2 class="text-2xl font-bold mb-4 text-indigo-600">Il Tuo Calendario</h2>
+                <div id='calendar' class="bg-white rounded-lg p-4 shadow-lg"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="messageModal" class="presentation-modal">
+        <div class="presentation-content">
+            <button class="close-btn" onclick="hideModal()">&times;</button>
+            <p id="modalMessage" class="text-lg font-semibold text-gray-800"></p>
+        </div>
+    </div>
+
+    <script>
+        // Gestione dello stato e dell'interfaccia utente
+        let state = {
+            tasks: [],
+            appointments: [],
+            deadlines: [],
+            notes: [],
+            shoppingList: [],
+            users: []
+        };
+
+        let calendar; // Riferimento all'istanza del calendario
+        let recognition; // Riferimento all'istanza del riconoscimento vocale
+        let isListening = false; // Stato dell'assistente vocale
+        let manuallyStopped = false; // Flag per gestire la chiusura manuale
+
+        // --- Funzioni di utilità ---
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        function saveState() {
+            localStorage.setItem('organizerState', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const savedState = localStorage.getItem('organizerState');
+            if (savedState) {
+                state = JSON.parse(savedState);
+            }
+        }
+        
+        /**
+         * Tenta di interpretare una data e ora in italiano (oggi, domani, data specifica).
+         * Restituisce una stringa nel formato YYYY-MM-DDTHH:MM o null.
+         */
+        function parseItalianDateAndTime(text) {
+            const now = new Date();
+            let date = null;
+            let time = null;
+
+            // 1. Estrazione del tempo (e.g., alle 15:30, alle 10)
+            const timeMatch = text.match(/alle\s*(\d{1,2})[\s\.:]*(e\s*)?(\d{2})?|alle\s*(\d{1,2})/);
+            if (timeMatch) {
+                let hour = parseInt(timeMatch[1] || timeMatch[4]);
+                let minute = parseInt(timeMatch[3] || '00');
+                if (isNaN(hour)) return null;
+
+                time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+            }
+
+            // 2. Estrazione/Determinazione della data
+            const dayMatch = text.match(/(oggi|domani|il\s+\d{1,2}\s+(di\s+)?(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre))/i);
+            
+            if (dayMatch) {
+                const dayStr = dayMatch[1].toLowerCase();
+                const tempDate = new Date(now);
+
+                if (dayStr.includes('domani')) {
+                    tempDate.setDate(tempDate.getDate() + 1);
+                    date = tempDate;
+                } else if (dayStr.includes('oggi')) {
+                    date = tempDate;
+                } else if (dayStr.startsWith('il')) {
+                    // Cerca giorno e mese
+                    const dateParts = dayStr.match(/(\d{1,2})\s+(di\s+)?(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)/i);
+                    if (dateParts) {
+                        const day = parseInt(dateParts[1]);
+                        const monthName = dateParts[3].toLowerCase();
+                        const monthNames = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+                        const monthIndex = monthNames.findIndex(m => monthName.startsWith(m.substring(0, 3))); // Abbastanza flessibile
+
+                        if (monthIndex !== -1) {
+                            tempDate.setMonth(monthIndex, day);
+                            // Se la data è passata, assume l'anno prossimo
+                            if (tempDate < now && monthIndex < now.getMonth()) {
+                                tempDate.setFullYear(now.getFullYear() + 1);
+                            }
+                            date = tempDate;
+                        }
+                    }
+                }
+            } else if (time) {
+                 // Se c'è solo l'ora, si assume la data di oggi
+                 date = now;
+            } else {
+                return null; // Nessuna data o ora significativa trovata
+            }
+
+            if (date && time) {
+                // Combina data e ora
+                const dateISO = date.toISOString().split('T')[0];
+                return `${dateISO}T${time}`;
+            } else if (date) {
+                 // Se c'è solo la data, si assume un orario comodo per un evento "giornaliero" (ad esempio 09:00)
+                const dateISO = date.toISOString().split('T')[0];
+                return `${dateISO}T09:00`;
+            }
+
+            return null;
+        }
+
+
+        // --- Funzioni per l'interfaccia utente ---
+        function showModal(message) {
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('messageModal').classList.add('active');
+            // Spegne l'assistente vocale temporaneamente per evitare loop o disturbi
+            if (isListening) {
+                manuallyStopped = true;
+                recognition.stop();
+            }
+        }
+
+        function hideModal() {
+            document.getElementById('messageModal').classList.remove('active');
+        }
+
+        function renderList(list, containerId, type) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            list.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'list-item';
+                li.innerHTML = `
+                    <span>${item.text || item.title}</span>
+                    <button class="delete-btn" onclick="deleteItem('${type}', ${index})">&times;</button>
+                `;
+                container.appendChild(li);
+            });
+        }
+
+        function updateUI() {
+            // Unico punto di rendering dell'interfaccia
+            renderList(state.users, 'userList', 'user');
+            renderList(state.tasks, 'taskList', 'task');
+            renderList(state.appointments, 'appointmentList', 'appointment');
+            renderList(state.notes, 'noteList', 'note');
+            renderList(state.deadlines, 'deadlineList', 'deadline');
+            renderList(state.shoppingList, 'shoppingList', 'shoppingItem');
+        }
+
+        // --- Funzioni di gestione degli elementi con aggiunta di eventi al calendario ---
+        function addTask() {
+            const taskInput = document.getElementById('task');
+            const text = taskInput.value.trim();
+            if (text) {
+                state.tasks.push({ text });
+                saveState();
+                updateUI();
+                showModal(`Impegno aggiunto: ${text} ✔️`);
+                taskInput.value = '';
+            } else {
+                showModal('Inserisci un impegno valido!');
+            }
+        }
+
+        function addAppointment(title = null, dateString = null) {
+            const appointmentInput = document.getElementById('appointment');
+            const appointmentDateInput = document.getElementById('appointmentDate');
+            const titleValue = title !== null ? title : appointmentInput.value.trim();
+            const dateValue = dateString !== null ? dateString : appointmentDateInput.value;
+            
+            if (titleValue && dateValue) {
+                const newAppointment = { 
+                    id: generateUUID(), 
+                    title: titleValue, 
+                    start: dateValue, 
+                    text: `${titleValue} - ${new Date(dateValue).toLocaleString('it-IT')}` 
+                };
+                state.appointments.push(newAppointment);
+                saveState();
+                updateUI();
+                addEventToCalendar(newAppointment, '#4f46e5'); // Colore Indaco per Appuntamenti
+                showModal(`Appuntamento aggiunto: ${titleValue} il ${new Date(dateValue).toLocaleString('it-IT')} 📅`);
+                
+                if(title === null) {
+                    appointmentInput.value = '';
+                    appointmentDateInput.value = '';
+                }
+            } else {
+                if(title === null) showModal('Inserisci un appuntamento valido con data e ora!');
+            }
+        }
+
+        function addDeadline(title = null, dateString = null) {
+            const deadlineInput = document.getElementById('deadline');
+            const deadlineDateInput = document.getElementById('deadlineDate');
+            const titleValue = title !== null ? title : deadlineInput.value.trim();
+            const dateValue = dateString !== null ? dateString : deadlineDateInput.value;
+            
+            if (titleValue && dateValue) {
+                const newDeadline = { 
+                    id: generateUUID(), 
+                    title: titleValue, 
+                    start: dateValue, 
+                    text: `${titleValue} - ${new Date(dateValue).toLocaleString('it-IT')}` 
+                };
+                state.deadlines.push(newDeadline);
+                saveState();
+                updateUI();
+                addEventToCalendar(newDeadline, '#ef4444'); // Colore Rosso per Scadenze
+                showModal(`Scadenza aggiunta: ${titleValue} per il ${new Date(dateValue).toLocaleString('it-IT')} 🚨`);
+                
+                 if(title === null) {
+                    deadlineInput.value = '';
+                    deadlineDateInput.value = '';
+                }
+            } else {
+                if(title === null) showModal('Inserisci una scadenza valida con data e ora!');
+            }
+        }
+
+        function addNote() {
+            const noteInput = document.getElementById('note');
+            const text = noteInput.value.trim();
+            if (text) {
+                state.notes.push({ text });
+                saveState();
+                updateUI();
+                showModal(`Nota aggiunta: ${text} 📝`);
+                noteInput.value = '';
+            } else {
+                showModal('Prendi nota di qualcosa!');
+            }
+        }
+
+        function addShoppingItem() {
+            const shoppingInput = document.getElementById('shoppingItem');
+            const text = shoppingInput.value.trim();
+            if (text) {
+                state.shoppingList.push({ text });
+                saveState();
+                updateUI();
+                showModal(`Articolo aggiunto alla spesa: ${text} 🛒`);
+                shoppingInput.value = '';
+            } else {
+                showModal('Aggiungi un articolo alla lista della spesa!');
+            }
+        }
+        
+        function addUser() {
+            const userInput = document.getElementById('user');
+            const text = userInput.value.trim();
+            if (text) {
+                state.users.push({ text });
+                saveState();
+                updateUI();
+                showModal(`Utente aggiunto: ${text} 👤`);
+                userInput.value = '';
+            } else {
+                showModal('Inserisci un nome utente valido!');
+            }
+        }
+
+        function deleteItem(type, index) {
+            let eventToRemove = null;
+            if (type === 'task') {
+                state.tasks.splice(index, 1);
+            } else if (type === 'appointment') {
+                eventToRemove = state.appointments.splice(index, 1)[0];
+            } else if (type === 'deadline') {
+                eventToRemove = state.deadlines.splice(index, 1)[0];
+            } else if (type === 'note') {
+                state.notes.splice(index, 1);
+            } else if (type === 'shoppingItem') {
+                state.shoppingList.splice(index, 1);
+            } else if (type === 'user') {
+                state.users.splice(index, 1);
+            }
+
+            if (eventToRemove && calendar) {
+                const fcEvent = calendar.getEventById(eventToRemove.id);
+                if (fcEvent) {
+                    fcEvent.remove();
+                }
+            }
+            saveState();
+            updateUI();
+        }
+
+        // --- Gestione del Calendario ---
+        function initCalendar() {
+            const calendarEl = document.getElementById('calendar');
+            calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'it',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                },
+                events: [] // Inizializza con un array vuoto
+            });
+
+            // Carica gli eventi salvati all'inizializzazione
+            state.appointments.forEach(event => {
+                calendar.addEvent({ id: event.id, title: event.title, start: event.start, color: '#4f46e5' });
+            });
+            state.deadlines.forEach(event => {
+                calendar.addEvent({ id: event.id, title: event.title, start: event.start, color: '#ef4444' });
+            });
+            calendar.render();
+        }
+
+        function addEventToCalendar(event, color) {
+            if (calendar) {
+                calendar.addEvent({
+                    id: event.id,
+                    title: event.title,
+                    start: event.start,
+                    color: color
+                });
+            }
+        }
+        
+        // --- Funzioni di Riconoscimento Vocale ---
+        function initVoiceRecognition() {
+            // Verifica la disponibilità dell'API
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                showModal('Il tuo browser non supporta il riconoscimento vocale. Prova con Google Chrome o Microsoft Edge.');
+                document.getElementById('voiceButton').disabled = true;
+                return;
+            }
+
+            recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'it-IT';
+            recognition.interimResults = false;
+            recognition.continuous = true;
+            recognition.maxAlternatives = 1;
+            
+            // Gestore per l'avvio del riconoscimento
+            recognition.onstart = function() {
+                isListening = true;
+                manuallyStopped = false;
+                document.getElementById('voiceStatus').textContent = 'Ascolto... (Di\' "Disattiva vocale")';
+                document.getElementById('voiceButton').classList.replace('bg-green-500', 'bg-red-500');
+                document.getElementById('voiceButton').classList.replace('hover:bg-green-600', 'hover:bg-red-600');
+                console.log('Assistente vocale attivato.');
+            };
+
+            // Gestore per i risultati del riconoscimento
+            recognition.onresult = function(event) {
+                const transcript = event.results[event.results.length - 1][0].transcript.toLowerCase();
+                console.log('Hai detto: ', transcript);
+                handleVoiceCommand(transcript);
+            };
+            
+            // Gestore per la fine del riconoscimento
+            recognition.onend = function() {
+                console.log('Riconoscimento vocale terminato.');
+                document.getElementById('voiceStatus').textContent = 'Attiva Assistente Vocale';
+                document.getElementById('voiceButton').classList.replace('bg-red-500', 'bg-green-500');
+                document.getElementById('voiceButton').classList.replace('hover:bg-red-600', 'hover:bg-green-600');
+                isListening = false;
+                if (!manuallyStopped) {
+                    console.log('Riconoscimento vocale riavviato automaticamente.');
+                    // Riavvia il riconoscimento dopo una piccola pausa
+                    setTimeout(() => {
+                        try {
+                            recognition.start();
+                        } catch (e) {
+                            console.error("Errore nel riavvio del riconoscimento vocale:", e);
+                        }
+                    }, 500);
+                } else {
+                    console.log('Riconoscimento vocale fermato manualmente.');
+                }
+            };
+            
+            // Gestore per gli errori
+            recognition.onerror = function(event) {
+                console.error('Errore nel riconoscimento vocale: ', event.error);
+                document.getElementById('voiceStatus').textContent = 'Attiva Assistente Vocale';
+                document.getElementById('voiceButton').classList.replace('bg-red-500', 'bg-green-500');
+                document.getElementById('voiceButton').classList.replace('hover:bg-red-600', 'hover:bg-green-600');
+                isListening = false;
+                if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                    showModal(`Si è verificato un errore: ${event.error}. Riprova ad attivarlo.`);
+                }
+                // Il gestore onend si occuperà del riavvio se non è stato fermato intenzionalmente
+            };
+        }
+
+        function toggleListening() {
+            if (isListening) {
+                manuallyStopped = true;
+                recognition.stop();
+            } else {
+                manuallyStopped = false;
+                // La funzione start può sollevare un errore se è già in ascolto o se c'è un problema di permessi
+                try {
+                    recognition.start();
+                } catch(e) {
+                    // Ignora l'errore se si tenta di chiamare start quando è già attivo
+                    if (e.name !== 'InvalidStateError') {
+                        console.error('Errore all\'avvio del riconoscimento vocale:', e);
+                        showModal('Errore all\'avvio del microfono. Controlla i permessi del browser.');
+                    }
+                }
+            }
+        }
+
+        function handleVoiceCommand(command) {
+            const lowerCommand = command.toLowerCase().trim();
+
+            if (lowerCommand.includes('disattiva vocale') || lowerCommand.includes('stop')) {
+                toggleListening();
+                showModal('Assistente vocale disattivato. Premi il pulsante per riattivare.');
+                return;
+            }
+
+            if (lowerCommand.includes('aggiungi utente')) {
+                const user = lowerCommand.replace('aggiungi utente', '').trim();
+                document.getElementById('user').value = user;
+                addUser();
+            } else if (lowerCommand.includes('aggiungi impegno')) {
+                const task = lowerCommand.replace('aggiungi impegno', '').trim();
+                document.getElementById('task').value = task;
+                addTask();
+            } else if (lowerCommand.includes('aggiungi appuntamento')) {
+                const textWithoutCommand = lowerCommand.replace('aggiungi appuntamento', '').trim();
+                const dateString = parseItalianDateAndTime(textWithoutCommand);
+                
+                if (dateString) {
+                    const title = textWithoutCommand.split(/alle|il/)[0].trim();
+                    addAppointment(title, dateString);
+                } else {
+                    showModal('Comando per appuntamento non riconosciuto. Esempio: "Aggiungi appuntamento col dentista oggi alle 15 e 30".');
+                }
+            } else if (lowerCommand.includes('aggiungi nota')) {
+                const note = lowerCommand.replace('aggiungi nota', '').trim();
+                document.getElementById('note').value = note;
+                addNote();
+            } else if (lowerCommand.includes('aggiungi scadenza')) {
+                const textWithoutCommand = lowerCommand.replace('aggiungi scadenza', '').trim();
+                const dateString = parseItalianDateAndTime(textWithoutCommand);
+                
+                if (dateString) {
+                    // Estrae il titolo prima dell'indicazione di data/ora (es. "progetto" prima di "per il")
+                    const title = textWithoutCommand.split(/per il|alle/)[0].trim();
+                    addDeadline(title, dateString);
+                } else {
+                    showModal('Comando per scadenza non riconosciuto. Esempio: "Aggiungi scadenza progetto per il 20 novembre alle 17:00".');
+                }
+            } else if (lowerCommand.includes('aggiungi alla spesa')) {
+                const item = lowerCommand.replace('aggiungi alla spesa', '').trim();
+                document.getElementById('shoppingItem').value = item;
+                addShoppingItem();
+            } else {
+                showModal('Comando non riconosciuto. Prova con "aggiungi utente", "aggiungi impegno", "aggiungi appuntamento", "aggiungi nota", "aggiungi scadenza" o "aggiungi alla spesa".');
+            }
+        }
+
+        // --- Inizializzazione dell'Applicazione ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateUI();
+            initCalendar();
+            initVoiceRecognition();
+        });
+    </script>
+</body>
+</html>
